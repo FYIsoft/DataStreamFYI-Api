@@ -1,6 +1,6 @@
 Java Simple Client (no dependencies)
 
-- Location: `docs/guides/sdk/java`
+- Location: `sdks/java`
 - Purpose: Minimal Java 11+ example that calls the DataStream FYI API with required headers and prints JSON.
 
 Prerequisites
@@ -15,7 +15,7 @@ Run (compile + execute)
   - `DATASTREAMFYI_API_KEY`
   - `DATASTREAMFYI_TENANT_ID`
 - Compile and run (Balances):
-  - `cd docs/guides/sdk/java`
+  - `cd sdks/java`
   - `javac SimpleClient.java`
   - `java SimpleClient balances "periodYear eq 2025 and periodNumber eq 6" 500`
 - Reporting Segments example:

@@ -1,7 +1,7 @@
 Power BI Balance Sheet (.NET) Sample
 
 - Purpose: Fetch balances from DataStream FYI API and create a Power BI push dataset using Microsoft.PowerBI.Api.
-- Location: `docs/guides/sdk/dotnet/PowerBI.BalanceSheet.Sample`
+- Location: `sdks/dotnet/PowerBI.BalanceSheet.Sample`
 
 Prerequisites
 
@@ -31,9 +31,9 @@ Setup
 Run
 
 - Restore/build:
-  - `dotnet build docs/guides/sdk/dotnet/PowerBI.BalanceSheet.Sample -c Release`
+  - `dotnet build sdks/dotnet/PowerBI.BalanceSheet.Sample -c Release`
 - Execute:
-  - `dotnet run --project docs/guides/sdk/dotnet/PowerBI.BalanceSheet.Sample`
+  - `dotnet run --project sdks/dotnet/PowerBI.BalanceSheet.Sample`
 
 What it does
 

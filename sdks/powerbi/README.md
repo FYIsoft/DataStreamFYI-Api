@@ -1,7 +1,7 @@
 **Power BI Client Example**
 
 - Purpose: Example Power Query (M) to call DataStream FYI API from Power BI and paginate results for `/api/journal-details`.
-- Location: `docs/guides/sdk/powerbi/JournalDetails.pq`
+- Location: `sdks/powerbi/JournalDetails.pq`
 
 **What It Does**
 
@@ -19,7 +19,7 @@
 
 **Parameters To Tweak**
 
-- `BaseUrl`: API host, e.g. `https://api.yourcompany.com` or `https://localhost:5001`.
+- `BaseUrl`: API host, e.g. `https://datastream.fyisoft.com` or `https://localhost:5001`.
 - `ApiKey`: Value for header `x-api-key`.
 - `TenantId`: Value for header `x-api-tenantid`.
 - `PageSize`: Default `500` (adjust to server limits/performance).
@@ -43,14 +43,13 @@
 
 **Extending**
 
-- Create additional queries by copying `JournalDetails.pq` and changing `RelativePath` and parameters for other endpoints under `docs/guides/sdk/python/data_stream_fyi_api_client/api`.
+- Create additional queries by copying `JournalDetails.pq` and changing `RelativePath` and parameters for other endpoints under [`sdks/python`](../python).
 
 **.NET Power BI Sample**
 
-- For a programmatic approach using the Power BI REST SDK, see:
-  - `docs/guides/sdk/dotnet/PowerBI.BalanceSheet.Sample`
+- For a programmatic approach using the Power BI REST SDK, see [`sdks/dotnet/PowerBI.BalanceSheet.Sample`](../dotnet/PowerBI.BalanceSheet.Sample).
 - The sample:
-  - Fetches `GET /api/balances` for a selected period
-  - Creates a Power BI push dataset named `DataStreamFYI Balance Sheet`
-  - Pushes rows to a `Balances` table
-  - You can then create a report in Power BI Service on that dataset
+  - Fetches `GET /api/balances` for a selected period.
+  - Creates a Power BI push dataset named `DataStreamFYI Balance Sheet`.
+  - Pushes rows to a `Balances` table.
+  - You can then create a report in Power BI Service on that dataset.

@@ -76,7 +76,7 @@ with client as c:
 
 ### Install locally for development
 
-From this folder (`docs/guides/sdk/python`):
+From this folder (`sdks/python`):
 
 ```bash
 pip install -e .
@@ -163,3 +163,5 @@ If you want to install this client into another project without publishing it (e
 1. If that project is not using Poetry:
     1. Build a wheel with `poetry build -f wheel`
     1. Install that wheel from the other project `pip install <path-to-wheel>`
+
+

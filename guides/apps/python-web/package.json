@@ -1,0 +1,12 @@
+{
+  "name": "datastream-python-web-ui-tests",
+  "version": "1.0.0",
+  "description": "UI validation tests for DataStream Python web app",
+  "main": "ui_test.js",
+  "scripts": {
+    "test": "node ui_test.js"
+  },
+  "devDependencies": {
+    "puppeteer": "^21.0.0"
+  }
+}

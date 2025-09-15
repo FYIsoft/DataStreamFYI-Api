@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataStream FYI SDK - Browser Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+        }
+        
+        .config-section {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        
+        .config-section input {
+            width: 300px;
+            padding: 8px;
+            margin: 5px 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+        }
+        
+        .config-section label {
+            display: inline-block;
+            width: 100px;
+            font-weight: bold;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-size: 14px;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .results {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+        
+        .loading {
+            color: #f39c12;
+        }
+        
+        .success {
+            color: #27ae60;
+        }
+        
+        .error {
+            color: #e74c3c;
+        }
+        
+        .button-group {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 DataStream FYI SDK - Browser Example</h1>
+        
+        <p>This example demonstrates how to use the DataStream FYI JavaScript SDK in a browser environment.</p>
+        
+        <div class="config-section">
+            <h2>⚙️ Configuration</h2>
+            <div>
+                <label>Base URL:</label>
+                <input type="text" id="baseUrl" placeholder="https://api.datastream.fyi" value="https://api.datastream.fyi">
+            </div>
+            <div>
+                <label>API Key:</label>
+                <input type="text" id="apiKey" placeholder="your-api-key" value="">
+            </div>
+            <div>
+                <label>Tenant ID:</label>
+                <input type="text" id="tenantId" placeholder="your-tenant-id" value="">
+            </div>
+            <button onclick="initializeService()">Initialize SDK</button>
+            <span id="initStatus"></span>
+        </div>
+        
+        <div class="button-group">
+            <h2>📊 API Examples</h2>
+            <button onclick="getCalendarPeriods()" id="btnCalendar" disabled>Get Calendar Periods</button>
+            <button onclick="getLedgerBooks()" id="btnBooks" disabled>Get Ledger Books</button>
+            <button onclick="getBalances()" id="btnBalances" disabled>Get Balances</button>
+            <button onclick="getNaturalAccounts()" id="btnAccounts" disabled>Get Natural Accounts</button>
+            <button onclick="getEnvironments()" id="btnEnvironments" disabled>Get Environments</button>
+            <button onclick="demonstratePagination()" id="btnPagination" disabled>Pagination Demo</button>
+            <button onclick="demonstrateFiltering()" id="btnFiltering" disabled>Filtering Demo</button>
+            <button onclick="clearResults()">Clear Results</button>
+        </div>
+        
+        <div id="results" class="results">
+Ready to initialize SDK. Please enter your API credentials and click "Initialize SDK".
+        </div>
+    </div>
+
+    <!-- Include axios from CDN -->
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    
+    <!-- Include the DataStream FYI SDK -->
+    <script>
+        // DataStream FYI SDK (simplified browser version)
+        class DataStreamException extends Error {
+            constructor(message, status, details) {
+                super(message);
+                this.name = 'DataStreamException';
+                this.status = status;
+                this.details = details;
+            }
+        }
+
+        class DataStreamClient {
+            constructor(config) {
+                this.baseUrl = config.baseUrl.replace(/\/$/, '') + '/';
+                this.apiKey = config.apiKey;
+                this.tenantId = config.tenantId;
+                this.timeout = config.timeout || 30000;
+
+                this.httpClient = axios.create({
+                    baseURL: this.baseUrl,
+                    timeout: this.timeout,
+                    headers: {
+                        'x-api-key': this.apiKey,
+                        'x-api-tenantid': this.tenantId,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+            }
+
+            async get(endpoint, options = null) {
+                const url = this._buildUrl(endpoint, options);
+                
+                try {
+                    const response = await this.httpClient.get(url);
+                    return response.data || { Items: [], PageNumber: 1, PageSize: 0, TotalCount: 0, TotalPages: 0, HasPreviousPage: false, HasNextPage: false };
+                } catch (error) {
+                    if (error.response) {
+                        const details = error.response.data ? JSON.stringify(error.response.data) : null;
+                        throw new DataStreamException(
+                            `API request failed: ${error.response.status}`,
+                            error.response.status,
+                            details
+                        );
+                    } else if (error.request) {
+                        throw new DataStreamException('Network error: No response received', null, error.message);
+                    } else {
+                        throw new DataStreamException('Request error', null, error.message);
+                    }
+                }
+            }
+
+            _buildUrl(endpoint, options) {
+                let url = `api/${endpoint}`;
+                
+                if (!options) {
+                    return url;
+                }
+
+                const queryParams = [];
+                
+                if (options.Expression) {
+                    queryParams.push(`Expression=${encodeURIComponent(options.Expression)}`);
+                }
+                if (options.Sort) {
+                    queryParams.push(`Sort=${encodeURIComponent(options.Sort)}`);
+                }
+                if (options.PageNumber !== undefined && options.PageNumber !== null) {
+                    queryParams.push(`PageNumber=${options.PageNumber}`);
+                }
+                if (options.PageSize !== undefined && options.PageSize !== null) {
+                    queryParams.push(`PageSize=${options.PageSize}`);
+                }
+                if (options.Fields) {
+                    queryParams.push(`Fields=${encodeURIComponent(options.Fields)}`);
+                }
+                if (options.Expand) {
+                    queryParams.push(`Expand=${encodeURIComponent(options.Expand)}`);
+                }
+                
+                if (queryParams.length > 0) {
+                    url += '?' + queryParams.join('&');
+                }
+                
+                return url;
+            }
+        }
+
+        class DataStreamService {
+            constructor(config) {
+                this.client = new DataStreamClient(config);
+            }
+
+            async getCalendarPeriods(options = null) {
+                return await this.client.get('calendar-periods', options);
+            }
+
+            async getLedgerBooks(options = null) {
+                return await this.client.get('ledger-books', options);
+            }
+
+            async getBalances(options = null) {
+                return await this.client.get('balances', options);
+            }
+
+            async getNaturalAccounts(options = null) {
+                return await this.client.get('natural-accounts', options);
+            }
+
+            async getEnvironments(options = null) {
+                return await this.client.get('environments', options);
+            }
+
+            async getLedgerCompanies(options = null) {
+                return await this.client.get('ledger-companies', options);
+            }
+        }
+
+        // Global variables
+        let service = null;
+        
+        // Helper functions
+        function log(message, type = 'info') {
+            const results = document.getElementById('results');
+            const timestamp = new Date().toLocaleTimeString();
+            let className = '';
+            
+            switch (type) {
+                case 'loading':
+                    className = 'loading';
+                    break;
+                case 'success':
+                    className = 'success';
+                    break;
+                case 'error':
+                    className = 'error';
+                    break;
+            }
+            
+            const logEntry = `[${timestamp}] ${message}\n`;
+            results.innerHTML += `<span class="${className}">${logEntry}</span>`;
+            results.scrollTop = results.scrollHeight;
+        }
+
+        function enableButtons() {
+            const buttons = ['btnCalendar', 'btnBooks', 'btnBalances', 'btnAccounts', 'btnEnvironments', 'btnPagination', 'btnFiltering'];
+            buttons.forEach(id => {
+                document.getElementById(id).disabled = false;
+            });
+        }
+
+        function disableButtons() {
+            const buttons = ['btnCalendar', 'btnBooks', 'btnBalances', 'btnAccounts', 'btnEnvironments', 'btnPagination', 'btnFiltering'];
+            buttons.forEach(id => {
+                document.getElementById(id).disabled = true;
+            });
+        }
+
+        // SDK Functions
+        function initializeService() {
+            const baseUrl = document.getElementById('baseUrl').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const tenantId = document.getElementById('tenantId').value;
+            
+            if (!baseUrl || !apiKey || !tenantId) {
+                log('❌ Error: Please fill in all configuration fields', 'error');
+                return;
+            }
+            
+            try {
+                service = new DataStreamService({
+                    baseUrl: baseUrl,
+                    apiKey: apiKey,
+                    tenantId: tenantId
+                });
+                
+                log('✅ SDK initialized successfully!', 'success');
+                document.getElementById('initStatus').innerHTML = '<span style="color: green;">✅ Ready</span>';
+                enableButtons();
+            } catch (error) {
+                log(`❌ Failed to initialize SDK: ${error.message}`, 'error');
+                document.getElementById('initStatus').innerHTML = '<span style="color: red;">❌ Error</span>';
+            }
+        }
+
+        async function getCalendarPeriods() {
+            if (!service) {
+                log('❌ Please initialize the SDK first', 'error');
+                return;
+            }
+            
+            log('🔄 Fetching Calendar Periods...', 'loading');
+            
+            try {
+                const result = await service.getCalendarPeriods({
+                    PageSize: 5,
+                    Sort: 'PeriodNumber asc'
+                });
+                
+                log(`✅ Found ${result.TotalCount} calendar periods (showing ${result.Items.length}):`, 'success');
+                result.Items.forEach((period, index) => {
+                    log(`   ${index + 1}. ${period.PeriodDescription || 'N/A'} (${period.PeriodStartDate || 'N/A'} to ${period.PeriodEndDate || 'N/A'})`);
+                });
+                
+            } catch (error) {
+                log(`❌ Error fetching calendar periods: ${error.message}`, 'error');
+                if (error.status) {
+                    log(`   Status: ${error.status}`, 'error');
+                }
+            }
+        }
+
+        async function getLedgerBooks() {
+            if (!service) {
+                log('❌ Please initialize the SDK first', 'error');
+                return;
+            }
+            
+            log('🔄 Fetching Ledger Books...', 'loading');
+            
+            try {
+                const result = await service.getLedgerBooks({
+                    PageSize: 5
+                });
+                
+                log(`✅ Found ${result.TotalCount} ledger books (showing ${result.Items.length}):`, 'success');
+                result.Items.forEach((book, index) => {
+                    log(`   ${index + 1}. ${book.LedgerBookCode || 'N/A'}: ${book.LedgerBookName || 'N/A'}`);
+                });
+                
+            } catch (error) {
+                log(`❌ Error fetching ledger books: ${error.message}`, 'error');
+            }
+        }
+
+        async function getBalances() {
+            if (!service) {
+                log('❌ Please initialize the SDK first', 'error');
+                return;
+            }
+            
+            log('🔄 Fetching Balances...', 'loading');
+            
+            try {
+                const result = await service.getBalances({
+                    PageSize: 5,
+                    Sort: 'Amount desc'
+                });
+                
+                log(`✅ Found ${result.TotalCount} balances (showing ${result.Items.length}):`, 'success');
+                result.Items.forEach((balance, index) => {
+                    const amount = balance.Amount ? balance.Amount.toLocaleString() : 'N/A';
+                    log(`   ${index + 1}. ${balance.FullGlAccount || 'N/A'}: ${balance.CurrencyCode || ''} ${amount}`);
+                });
+                
+            } catch (error) {
+                log(`❌ Error fetching balances: ${error.message}`, 'error');
+            }
+        }
+
+        async function getNaturalAccounts() {
+            if (!service) {
+                log('❌ Please initialize the SDK first', 'error');
+                return;
+            }
+            
+            log('🔄 Fetching Natural Accounts...', 'loading');
+            
+            try {
+                const result = await service.getNaturalAccounts({
+                    Fields: 'NaturalAccountCode,NaturalAccountName,AccountType',
+                    PageSize: 5
+                });
+                
+                log(`✅ Found ${result.TotalCount} natural accounts (showing ${result.Items.length}):`, 'success');
+                result.Items.forEach((account, index) => {
+                    log(`   ${index + 1}. ${account.NaturalAccountCode || 'N/A'}: ${account.NaturalAccountName || 'N/A'} (${account.AccountType || 'N/A'})`);
+                });
+                
+            } catch (error) {
+                log(`❌ Error fetching natural accounts: ${error.message}`, 'error');
+            }
+        }
+
+        async function getEnvironments() {
+            if (!service) {
+                log('❌ Please initialize the SDK first', 'error');
+                return;
+            }
+            
+            log('🔄 Fetching Environments...', 'loading');
+            
+            try {
+                const result = await service.getEnvironments();
+                
+                log(`✅ Found ${result.TotalCount} environments:`, 'success');
+                result.Items.forEach((env, index) => {
+                    log(`   ${index + 1}. ${env.EnvironmentCode || 'N/A'}: ${env.EnvironmentName || 'N/A'}`);
+                });
+                
+            } catch (error) {
+                log(`❌ Error fetching environments: ${error.message}`, 'error');
+            }
+        }
+
+        async function demonstratePagination() {
+            if (!service) {
+                log('❌ Please initialize the SDK first', 'error');
+                return;
+            }
+            
+            log('🔄 Demonstrating Pagination (Page 2 of Companies)...', 'loading');
+            
+            try {
+                const result = await service.getLedgerCompanies({
+                    PageNumber: 2,
+                    PageSize: 3
+                });
+                
+                log(`✅ Pagination Demo - Page ${result.PageNumber} of ${result.TotalPages}:`, 'success');
+                log(`   Total Count: ${result.TotalCount}`);
+                log(`   Has Previous: ${result.HasPreviousPage}`);
+                log(`   Has Next: ${result.HasNextPage}`);
+                log(`   Items on this page:`);
+                
+                result.Items.forEach((company, index) => {
+                    log(`     ${index + 1}. ${company.CompanyCode || 'N/A'}: ${company.CompanyName || 'N/A'}`);
+                });
+                
+            } catch (error) {
+                log(`❌ Error demonstrating pagination: ${error.message}`, 'error');
+            }
+        }
+
+        async function demonstrateFiltering() {
+            if (!service) {
+                log('❌ Please initialize the SDK first', 'error');
+                return;
+            }
+            
+            log('🔄 Demonstrating Filtering (Amount > 1000)...', 'loading');
+            
+            try {
+                const result = await service.getBalances({
+                    Expression: 'Amount gt 1000',
+                    Sort: 'Amount desc',
+                    PageSize: 3
+                });
+                
+                log(`✅ Filtering Demo - Balances > 1000:`, 'success');
+                log(`   Found ${result.TotalCount} matching records (showing ${result.Items.length})`);
+                
+                result.Items.forEach((balance, index) => {
+                    const amount = balance.Amount ? balance.Amount.toLocaleString() : 'N/A';
+                    log(`     ${index + 1}. ${balance.FullGlAccount || 'N/A'}: ${balance.CurrencyCode || ''} ${amount}`);
+                });
+                
+            } catch (error) {
+                log(`❌ Error demonstrating filtering: ${error.message}`, 'error');
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = 'Results cleared.\n';
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🌐 DataStream FYI SDK Browser Example loaded');
+            log('📝 Enter your API credentials and click "Initialize SDK" to begin');
+        });
+    </script>
+</body>
+</html>

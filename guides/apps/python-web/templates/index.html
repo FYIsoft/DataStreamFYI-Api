@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataStream FYI API Sample</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>DataStream FYI API Sample</h1>
+        <p>Simple demo application showing direct REST API integration</p>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="error">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Filter Form -->
+        <div class="form-section">
+            <h2>API Filters & Paging Demo</h2>
+            <form method="POST" action="/balances" id="filterForm">
+                <div class="form-grid">
+                    <!-- Required Filters -->
+                    <div class="form-group">
+                        <h3>Required Filters</h3>
+                        <div class="form-row">
+                            <label for="company">Company:</label>
+                            <select name="company" id="company" required>
+                                <option value="">Select Environment...</option>
+                                {% for company in companies %}
+                                    <option value="{{ company.environmentId }}" {% if selected_company == company.environmentId %}selected{% endif %}>
+                                        {{ company.environmentId.strip() }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label for="year">Year:</label>
+                            <select name="year" id="year" required>
+                                <option value="">Select Year...</option>
+                                {% set years = periods | map(attribute='periodYear') | unique | list %}
+                                {% for year in years %}
+                                    <option value="{{ year }}" {% if selected_year == year|string %}selected{% endif %}>
+                                        {{ year }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label for="period">Period:</label>
+                            <select name="period" id="period">
+                                <option value="">All Periods</option>
+                                {% for i in range(1, 13) %}
+                                    <option value="{{ i }}" {% if selected_period == i|string %}selected{% endif %}>
+                                        Period {{ i }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Optional Filters -->
+                    <div class="form-group">
+                        <h3>Optional Filters</h3>
+                        <div class="form-row">
+                            <label for="gl_prefix">GL Account Prefix:</label>
+                            <input type="text" name="gl_prefix" id="gl_prefix" placeholder="e.g., 1000" value="{{ selected_gl_prefix or '' }}">
+                        </div>
+                        <div class="form-row">
+                            <label for="segment2">Entity:</label>
+                            {% if segment_values and segment_values.segment2 %}
+                                <select name="segment2" id="segment2">
+                                    <option value="">All Entities</option>
+                                    {% for value in segment_values.segment2 %}
+                                        <option value="{{ value }}" {% if selected_segment2 == value %}selected{% endif %}>
+                                            {{ value }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% else %}
+                                <input type="text" name="segment2" id="segment2" placeholder="e.g., 01" value="{{ selected_segment2 or '' }}">
+                            {% endif %}
+                        </div>
+                        <div class="form-row">
+                            <label for="segment3">Site:</label>
+                            {% if segment_values and segment_values.segment3 %}
+                                <select name="segment3" id="segment3">
+                                    <option value="">All Sites</option>
+                                    {% for value in segment_values.segment3 %}
+                                        <option value="{{ value }}" {% if selected_segment3 == value %}selected{% endif %}>
+                                            {{ value }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% else %}
+                                <input type="text" name="segment3" id="segment3" placeholder="e.g., 0001" value="{{ selected_segment3 or '' }}">
+                            {% endif %}
+                        </div>
+                        <div class="form-row">
+                            <label for="min_amount">Min Amount:</label>
+                            <input type="number" name="min_amount" id="min_amount" placeholder="e.g., 1000" value="{{ selected_min_amount or '' }}">
+                        </div>
+                        <div class="form-row">
+                            <label for="max_amount">Max Amount:</label>
+                            <input type="number" name="max_amount" id="max_amount" placeholder="e.g., 100000" value="{{ selected_max_amount or '' }}">
+                        </div>
+                    </div>
+
+                    <!-- Paging & Sorting -->
+                    <div class="form-group">
+                        <h3>Paging & Sorting</h3>
+                        <div class="form-row">
+                            <label for="page_size">Page Size:</label>
+                            <select name="page_size" id="page_size">
+                                <option value="10" {% if page_size == 10 %}selected{% endif %}>10</option>
+                                <option value="20" {% if page_size == 20 or not page_size %}selected{% endif %}>20</option>
+                                <option value="50" {% if page_size == 50 %}selected{% endif %}>50</option>
+                                <option value="100" {% if page_size == 100 %}selected{% endif %}>100</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label for="sort_by">Sort By:</label>
+                            <select name="sort_by" id="sort_by">
+                                <option value="">Default</option>
+                                <option value="amountWithSign" {% if selected_sort_by == 'amountWithSign' %}selected{% endif %}>Amount</option>
+                                <option value="fullGlAccount" {% if selected_sort_by == 'fullGlAccount' %}selected{% endif %}>GL Account</option>
+                                <option value="periodYear" {% if selected_sort_by == 'periodYear' %}selected{% endif %}>Year</option>
+                                <option value="periodNumber" {% if selected_sort_by == 'periodNumber' %}selected{% endif %}>Period</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label for="sort_direction">Direction:</label>
+                            <select name="sort_direction" id="sort_direction">
+                                <option value="asc" {% if selected_sort_direction == 'asc' or not selected_sort_direction %}selected{% endif %}>Ascending</option>
+                                <option value="desc" {% if selected_sort_direction == 'desc' %}selected{% endif %}>Descending</option>
+                            </select>
+                        </div>
+                        <input type="hidden" name="page_number" id="page_number" value="{{ page_number or 1 }}">
+                    </div>
+                </div>
+
+                <div class="button-row">
+                    <button type="submit">Apply Filters</button>
+                    <button type="button" onclick="clearFilters()">Clear Filters</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Balance Results -->
+        {% if balances %}
+            <div class="results-section">
+                <h2>Balance Results</h2>
+
+                <!-- Pagination Info -->
+                <div class="pagination-info">
+                    <span>Showing {{ ((page_number - 1) * page_size) + 1 }} to {{ [page_number * page_size, total_count] | min }} of {{ total_count }} total records</span>
+                    <span style="margin-left: 20px;">Page {{ page_number }} of {{ total_pages }}</span>
+                </div>
+
+                <!-- Pagination Controls -->
+                <div class="pagination">
+                    <button onclick="changePage(1)" {% if page_number == 1 %}disabled{% endif %}>First</button>
+                    <button onclick="changePage({{ page_number - 1 }})" {% if page_number == 1 %}disabled{% endif %}>Previous</button>
+
+                    {% for page in range([1, page_number - 2] | max, [total_pages + 1, page_number + 3] | min) %}
+                        <button onclick="changePage({{ page }})" {% if page == page_number %}class="active"{% endif %}>{{ page }}</button>
+                    {% endfor %}
+
+                    <button onclick="changePage({{ page_number + 1 }})" {% if page_number == total_pages %}disabled{% endif %}>Next</button>
+                    <button onclick="changePage({{ total_pages }})" {% if page_number == total_pages %}disabled{% endif %}>Last</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Entity</th>
+                            <th>Site</th>
+                            <th>Account</th>
+                            <th>Period</th>
+                            <th>GL Account</th>
+                            <th>Description</th>
+                            <th>Amount (USD)</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for balance in balances %}
+                            <tr>
+                                <td>{{ balance.segment2 or 'N/A' }}</td>
+                                <td>{{ balance.segment3 or 'N/A' }}</td>
+                                <td>{{ balance.segment4 or 'N/A' }}</td>
+                                <td>{{ balance.periodYear }}-{{ "%02d"|format(balance.periodNumber) }}</td>
+                                <td>{{ balance.fullGlAccount or balance.glAccount or 'N/A' }}</td>
+                                <td>{{ balance.lineDescription or 'N/A' }}</td>
+                                <td>
+                                    {% set amount = balance.amountWithSign or 0 %}
+                                    {% if amount >= 0 %}
+                                        <span class="positive">${{ "{:,.0f}".format(amount) }}</span>
+                                    {% else %}
+                                        <span class="negative">(${{ "{:,.0f}".format(-amount) }})</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="/journals/{{ balance.fullGlAccount or balance.glAccount or '' }}?year={{ balance.periodYear }}&period={{ balance.periodNumber }}" class="btn-link">View Journals</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- Simple Bar Chart -->
+                {% if chart_data and chart_data.labels %}
+                    <div class="chart-section">
+                        <h3>Top 10 Accounts by Amount</h3>
+                        <canvas id="balanceChart" width="1200" height="500"></canvas>
+                        <script>
+                            new Chart(document.getElementById('balanceChart'), {
+                                type: 'bar',
+                                data: {{ chart_data | tojson }},
+                                options: {
+                                    responsive: false,
+                                    scales: {
+                                        y: {
+                                            beginAtZero: true,
+                                            ticks: {
+                                                callback: function(value) {
+                                                    return '$' + value.toLocaleString();
+                                                }
+                                            }
+                                        }
+                                    },
+                                    plugins: {
+                                        legend: {
+                                            display: false
+                                        }
+                                    }
+                                }
+                            });
+                        </script>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function changePage(pageNumber) {
+            document.getElementById('page_number').value = pageNumber;
+            document.getElementById('filterForm').submit();
+        }
+
+        function clearFilters() {
+            // Clear all form inputs except required ones
+            document.getElementById('period').value = '';
+            document.getElementById('gl_prefix').value = '';
+            document.getElementById('segment2').value = '';
+            document.getElementById('segment3').value = '';
+            document.getElementById('min_amount').value = '';
+            document.getElementById('max_amount').value = '';
+            document.getElementById('sort_by').value = '';
+            document.getElementById('sort_direction').value = 'asc';
+            document.getElementById('page_size').value = '20';
+            document.getElementById('page_number').value = '1';
+        }
+    </script>
+</body>
+</html>

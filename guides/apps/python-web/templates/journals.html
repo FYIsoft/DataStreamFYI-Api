@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Journal Entries - DataStream FYI API Sample</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Journal Entries</h1>
+        <p>Account: <strong>{{ account_key }}</strong></p>
+        {% if year and period %}
+        <p>Period: <strong>Year {{ year }}, Period {{ period }}</strong></p>
+        {% elif year %}
+        <p>Period: <strong>Year {{ year }}</strong></p>
+        {% elif period %}
+        <p>Period: <strong>Period {{ period }}</strong></p>
+        {% endif %}
+
+        <div class="navigation">
+            <a href="/" class="btn-back">← Back to Balances</a>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="error">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Journal Entries Table -->
+        {% if journals %}
+            <div class="results-section">
+                <h2>Journal Entries ({{ journals|length }} entries)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Journal #</th>
+                            <th>Description</th>
+                            <th>Line Description</th>
+                            <th>Reference</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for journal in journals %}
+                            <tr>
+                                <td>{{ journal.glEffectiveDate[:10] if journal.glEffectiveDate else 'N/A' }}</td>
+                                <td>{{ journal.journalNumber or 'N/A' }}</td>
+                                <td>{{ journal.journalDescription or 'N/A' }}</td>
+                                <td>{{ journal.lineDescription or 'N/A' }}</td>
+                                <td>{{ journal.refererence1 or journal.reference02 or 'N/A' }}</td>
+                                <td>
+                                    {% set amount = journal.amountWithSign or 0 %}
+                                    {% if amount >= 0 %}
+                                        <span class="positive">${{ "{:,.0f}".format(amount) }}</span>
+                                    {% else %}
+                                        <span class="negative">(${{ "{:,.0f}".format(-amount) }})</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="5" style="text-align: right;"><strong>Total:</strong></td>
+                            <td>
+                                {% set total = journals | sum(attribute='amountWithSign') %}
+                                {% if total >= 0 %}
+                                    <strong class="positive">${{ "{:,.0f}".format(total) }}</strong>
+                                {% else %}
+                                    <strong class="negative">(${{ "{:,.0f}".format(-total) }})</strong>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        {% else %}
+            <div class="no-data">
+                <p>No journal entries found for this account.</p>
+            </div>
+        {% endif %}
+
+        <div class="navigation">
+            <a href="/" class="btn-back">← Back to Balances</a>
+        </div>
+    </div>
+</body>
+</html>
